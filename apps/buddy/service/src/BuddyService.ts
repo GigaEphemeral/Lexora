@@ -38,6 +38,8 @@ import { ServiceLifecycleSource } from '../../shared/lifecycle/ServiceLifecycleS
 import { webSettingsChanged } from '../../shared/network/webApi'
 import { notificationsChanged } from '../../shared/notifications/notificationApi'
 import { ApplicationEvents as EventPublisher } from '../../shared/observability/ApplicationEvents'
+import type { ObservabilityApi } from '../../shared/observability/observabilityApi'
+import { MonitoringPlugin } from '../../shared/observability/MonitoringPlugin'
 import { ObservabilityBus } from '../../shared/observability/ObservabilityBus'
 import { ObservabilityDetailStore } from '../../shared/observability/ObservabilityDetailStore'
 import { attachObservabilityDetailStore, forwardApplicationDiagnostic } from '../../shared/observability/bridgeApplicationDiagnostics'
@@ -299,6 +301,8 @@ export interface BuddyServiceHandle {
   dispose: () => Promise<void>
   prepareIdleShutdown: () => boolean
   runtime: BuddyRuntime
+  /** Optional API/skill/MCP monitoring plugin (R-20); inactive until activate(). */
+  monitoring: ObservabilityApi
 }
 
 export async function startBuddyService(
@@ -326,6 +330,7 @@ export async function startBuddyService(
   const clients = new ServiceClientConnections(storage.assertAvailable)
   let stopExecution: () => Promise<void> = async () => {}
   let stopObservabilityStore = () => {}
+  let stopMonitoringPlugin = () => {}
   const notify = (method: string, params: unknown) => clients.notify('product', method, params)
   try {
     await host.start('runtime.clients', ({ defer }) => {
@@ -366,6 +371,10 @@ export async function startBuddyService(
     const observabilityStore = new ObservabilityDetailStore({ root: paths.observabilityDirectory })
     stopObservabilityStore = attachObservabilityDetailStore(observabilityBus, observabilityStore)
     await observabilityStore.ensure().catch(() => {})
+    const monitoringPlugin = new MonitoringPlugin({ bus: observabilityBus, store: observabilityStore })
+    stopMonitoringPlugin = () => {
+      void monitoringPlugin.deactivate().catch(() => {})
+    }
 
     const actorCommandScopes = new Map<string, ProductActorCommandScope>()
     const commandContext = options.eventLog instanceof SqliteRunEventLog
@@ -2182,6 +2191,7 @@ export async function startBuddyService(
       assertPlatformAvailable,
       suspendPlatform: reason => platformLifecycle.suspend(platformRecovery, reason),
       resumePlatform: () => platformLifecycle.resume(platformRecovery),
+      monitoring: monitoringPlugin,
       connectClient: (role, peer) => {
         const disconnect = clients.connect(role, peer, registerClient)
         if (!commands || !commandContext || role !== 'product' || !options.productIdentity)
@@ -2228,6 +2238,7 @@ export async function startBuddyService(
         }
         finally {
           await host.stop().finally(() => {
+            stopMonitoringPlugin()
             stopObservabilityStore()
             stopObservabilityForward()
             stopLifecycleDiagnostics()
@@ -2262,6 +2273,7 @@ export async function startBuddyService(
       throw new AggregateError([error, cleanupError], 'Runtime initialization and cleanup failed')
     }
     finally {
+      stopMonitoringPlugin()
       stopObservabilityStore()
       stopObservabilityForward()
       stopLifecycleDiagnostics()

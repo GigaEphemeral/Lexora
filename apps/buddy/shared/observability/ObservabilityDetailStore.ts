@@ -1,6 +1,7 @@
-import { mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { ObservabilityEvent } from './ObservabilityBus'
+import { matchesObservabilityQuery, observabilityQuerySchema, type ObservabilityQuery } from './observabilityApi'
 import { defaultObservabilityUsage, observabilityQuotaState, type ObservabilityUsage } from './observabilityQuota'
 
 export interface ObservabilityDetailStoreOptions {
@@ -82,5 +83,50 @@ export class ObservabilityDetailStore {
       // ignore — missing tree is the desired end state
     }
     await this.ensure()
+  }
+
+  /**
+   * Reads recent detail events newest-first. Missing/corrupt files yield an empty result
+   * (never throws into callers — observability is not conversation truth).
+   */
+  async query(input: ObservabilityQuery = {}): Promise<ObservabilityEvent[]> {
+    const query = observabilityQuerySchema.parse(input)
+    try {
+      await this.ensure()
+      const names = (await readdir(this.#details)).filter(name => name.endsWith('.jsonl')).sort().reverse()
+      const collected: ObservabilityEvent[] = []
+      for (const name of names) {
+        if (collected.length >= query.limit)
+          break
+        const day = name.slice(0, 10)
+        if (query.since && day < query.since.slice(0, 10))
+          continue
+        const text = await readFile(join(this.#details, name), 'utf8').catch(() => '')
+        if (!text)
+          continue
+        const lines = text.split('\n')
+        for (let index = lines.length - 1; index >= 0; index -= 1) {
+          const line = lines[index]?.trim()
+          if (!line)
+            continue
+          let event: ObservabilityEvent
+          try {
+            event = JSON.parse(line) as ObservabilityEvent
+          }
+          catch {
+            continue
+          }
+          if (!matchesObservabilityQuery(event, query))
+            continue
+          collected.push(event)
+          if (collected.length >= query.limit)
+            break
+        }
+      }
+      return collected
+    }
+    catch {
+      return []
+    }
   }
 }
