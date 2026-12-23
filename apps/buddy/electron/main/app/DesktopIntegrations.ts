@@ -72,6 +72,7 @@ import { createDesktopTray } from '../tray'
 import { registerDesktopUpdates } from '../updates/registerDesktopUpdates'
 import { registerWorkbenchIpc } from '../workbench/registerWorkbenchIpc'
 import { WorkbenchStateStore } from '../workbench/WorkbenchStateStore'
+import { registerObservabilityIpc } from '../diagnostics/registerObservabilityIpc'
 import { registerApplicationLogIpc } from './registerApplicationLogIpc'
 import { registerPerformanceIpc } from './registerPerformanceIpc'
 import { registerSshWorkspaceIpc } from './registerSshWorkspaceIpc'
@@ -343,6 +344,7 @@ export class DesktopIntegrations {
     })
     this.#subscriptions.push(registerStartupIpc(this.#environment.startup, () => windows.window))
     this.#subscriptions.push(registerApplicationLogIpc(new ApplicationLogReader(paths.logs, diagnostics.launchId, homedir()), () => windows.window, event => diagnostics.record(event), () => diagnostics.flushWithin(1000)))
+    this.#subscriptions.push(registerObservabilityIpc(paths.buddyHome, () => windows.window))
     this.#subscriptions.push(registerPerformanceIpc(runtime, () => windows.window, this.#environment.events.publish))
     if (!this.#environment.platformHost)
       this.attachDesktop()

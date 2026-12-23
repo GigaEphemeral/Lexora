@@ -1,6 +1,9 @@
 import type { DesktopBrowserApi } from '../../shared/browser/browserDesktopApi'
 import type { DesktopNavigationLayout } from '../../shared/desktopNavigationLayout'
 import type { ApplicationLogApi } from '../../shared/diagnostics/applicationLog'
+import type { ObservabilityEvent } from '../../shared/observability/ObservabilityBus'
+import type { ObservabilityQuery } from '../../shared/observability/observabilityApi'
+import type { ObservabilityQuotaState, ObservabilityUsage } from '../../shared/observability/observabilityQuota'
 import type { ApplicationStartupState } from '../../shared/diagnostics/applicationStartup'
 import type { PerformanceDiagnosticApi } from '../../shared/diagnostics/performanceDiagnostic'
 import type { RendererDiagnosticApi } from '../../shared/diagnostics/rendererDiagnostic'
@@ -61,6 +64,11 @@ export const DESKTOP_IPC_CHANNELS = {
   appLogsQuery: 'lexora:app:logs:query',
   appLogsReport: 'lexora:app:logs:report',
   appLogsExportDiagnostics: 'lexora:app:logs:export-diagnostics',
+  observabilityQuery: 'lexora:observability:query',
+  observabilityUsage: 'lexora:observability:usage',
+  observabilityClear: 'lexora:observability:clear',
+  observabilityOpenDirectory: 'lexora:observability:open-directory',
+  observabilityCopyPath: 'lexora:observability:copy-path',
   appStartupGetState: 'lexora:app:startup:get-state',
   appStartupReport: 'lexora:app:startup:report',
   appStartupStateChanged: 'lexora:app:startup:state-changed',
@@ -310,6 +318,7 @@ export interface LexoraConfig {
     updateChannel: import('./desktopUpdates').DesktopUpdateChannel
     localBackupLimit: number
     notifyWhenFocused: boolean
+    observabilityMonitoringEnabled: boolean
     profile: DesktopUserProfileConfig
     images?: import('../../shared/images/imagePreferences').ImagePreferences
     speech?: import('../../shared/speech/speechApi').SpeechPreferences
@@ -375,6 +384,13 @@ export interface LexoraDesktopApi {
   app: {
     performance: PerformanceDiagnosticApi
     logs: ApplicationLogApi & RendererDiagnosticApi
+    observability: {
+      query: (input?: ObservabilityQuery) => Promise<ObservabilityEvent[]>
+      usage: () => Promise<ObservabilityUsage & { quotaState: ObservabilityQuotaState, paths: { root: string, details: string } }>
+      clear: () => Promise<{ ok: true }>
+      openDirectory: () => Promise<{ ok: boolean, error?: string }>
+      copyPath: () => Promise<{ path: string }>
+    }
     startup: {
       getState: () => Promise<ApplicationStartupState>
       onStateChanged: (listener: (state: ApplicationStartupState) => void) => () => void

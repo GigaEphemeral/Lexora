@@ -123,6 +123,13 @@ export function createDesktopApi(): Pick<LexoraDesktopApi, 'app' | 'imagePreview
           anchor: input.anchor ? { launchId: input.anchor.launchId, sequence: input.anchor.sequence } : undefined,
         }),
       }),
+      observability: Object.freeze({
+        query: (input?: import('../../shared/observability/observabilityApi').ObservabilityQuery) => ipcRenderer.invoke(DESKTOP_IPC_CHANNELS.observabilityQuery, input ?? {}),
+        usage: () => ipcRenderer.invoke(DESKTOP_IPC_CHANNELS.observabilityUsage),
+        clear: () => ipcRenderer.invoke(DESKTOP_IPC_CHANNELS.observabilityClear),
+        openDirectory: () => ipcRenderer.invoke(DESKTOP_IPC_CHANNELS.observabilityOpenDirectory),
+        copyPath: () => ipcRenderer.invoke(DESKTOP_IPC_CHANNELS.observabilityCopyPath),
+      }),
       startup: Object.freeze({
         getState: () => ipcRenderer.invoke(DESKTOP_IPC_CHANNELS.appStartupGetState),
         onStateChanged: (listener: (state: ApplicationStartupState) => void) => subscribe(DESKTOP_IPC_CHANNELS.appStartupStateChanged, listener),

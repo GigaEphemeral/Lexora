@@ -134,6 +134,7 @@ export const lexoraConfigPatchSchema: z.ZodType<LexoraConfigPatch> = z.object({
     updateChannel: desktopUpdateChannelSchema.optional(),
     localBackupLimit: localBackupLimitSchema.optional(),
     notifyWhenFocused: z.boolean().optional(),
+    observabilityMonitoringEnabled: z.boolean().optional(),
     sidebarCollapsed: z.boolean().optional(),
     navigationLayout: z.enum(DESKTOP_NAVIGATION_LAYOUTS).optional(),
     fileIconTheme: fileIconPreferenceSchema.optional(),

@@ -11,9 +11,10 @@ import DesktopApplicationLogActions from '../widgets/application-logs/DesktopApp
 import DesktopApplicationLogs from '../widgets/application-logs/DesktopApplicationLogs.vue'
 import DesktopDiagnosticExportSummary from '../widgets/application-logs/DesktopDiagnosticExportSummary.vue'
 import DesktopPerformanceDiagnostics from '../widgets/application-logs/DesktopPerformanceDiagnostics.vue'
+import DesktopObservabilityMonitor from '../widgets/observability/DesktopObservabilityMonitor.vue'
 
 const { applicationSettings } = useSettingsContext()
-const { language } = applicationSettings
+const { language, config, updateSettings } = applicationSettings
 const api = requireDesktopApi().app
 const logs = useApplicationLogs(api.logs)
 const { t } = useBuddyI18n(language)
@@ -54,12 +55,20 @@ function confirmExport(record?: ApplicationLogRecord, launch = logs.launch.value
     <template #actions>
       <DesktopApplicationLogActions :live="logs.live.value" :exporting="logs.exporting.value" :language="language" @update:live="$event ? logs.follow() : logs.pause()" @performance="performanceOpen = true" @export="confirmExport()" />
     </template>
-    <DesktopApplicationLogs
-      :logs="logs" :language="language"
-      @update:launch="logs.launch.value = $event" @update:category="logs.category.value = $event"
-      @update:level="logs.level.value = $event" @update:search="logs.search.value = $event"
-      @close-details="logs.selected.value = null" @export="confirmExport($event)"
-    />
+    <div class="grid min-h-0 flex-1 gap-[1rem] overflow-auto">
+      <DesktopObservabilityMonitor
+        v-if="config"
+        :language="language"
+        :enabled="config.desktop.observabilityMonitoringEnabled"
+        :update-settings="updateSettings"
+      />
+      <DesktopApplicationLogs
+        :logs="logs" :language="language"
+        @update:launch="logs.launch.value = $event" @update:category="logs.category.value = $event"
+        @update:level="logs.level.value = $event" @update:search="logs.search.value = $event"
+        @close-details="logs.selected.value = null" @export="confirmExport($event)"
+      />
+    </div>
   </DesktopSettingsModuleLayout>
   <DesktopPerformanceDiagnostics v-if="performanceOpen" :api="api.performance" :language="language" :exporting="logs.exporting.value" @close="performanceOpen = false" @export="confirmExport(undefined, 'current')" />
 </template>
