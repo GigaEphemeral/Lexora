@@ -38,6 +38,9 @@ import { ServiceLifecycleSource } from '../../shared/lifecycle/ServiceLifecycleS
 import { webSettingsChanged } from '../../shared/network/webApi'
 import { notificationsChanged } from '../../shared/notifications/notificationApi'
 import { ApplicationEvents as EventPublisher } from '../../shared/observability/ApplicationEvents'
+import { ObservabilityBus } from '../../shared/observability/ObservabilityBus'
+import { ObservabilityDetailStore } from '../../shared/observability/ObservabilityDetailStore'
+import { attachObservabilityDetailStore, forwardApplicationDiagnostic } from '../../shared/observability/bridgeApplicationDiagnostics'
 import { observeLifecycleDiagnostics } from '../../shared/observability/lifecycleDiagnostics'
 import { resourcePrepareSchema } from '../../shared/privateNetwork/resources'
 import { ProductProtocolError } from '../../shared/productProtocol/errors'
@@ -312,12 +315,17 @@ export async function startBuddyService(
   if (options.record)
     events.subscribe(options.record)
   const record = events.publish
+  const observabilityBus = new ObservabilityBus()
+  const stopObservabilityForward = events.subscribe(diagnostic => {
+    forwardApplicationDiagnostic(observabilityBus, diagnostic)
+  })
   const host = new ServiceHost(options.lifecycle ?? new ServiceLifecycleSource(() => record({ event: 'observer.failed', component: 'runtime.lifecycle', level: 'warn' })))
   const stopLifecycleDiagnostics = options.lifecycle ? () => {} : observeLifecycleDiagnostics(host.lifecycle, events)
   const storage = guardStorageDatabase(options.database)
   const runs = createRunRepository(options.database)
   const clients = new ServiceClientConnections(storage.assertAvailable)
   let stopExecution: () => Promise<void> = async () => {}
+  let stopObservabilityStore = () => {}
   const notify = (method: string, params: unknown) => clients.notify('product', method, params)
   try {
     await host.start('runtime.clients', ({ defer }) => {
@@ -352,8 +360,12 @@ export async function startBuddyService(
         mkdir(agentDirectory, { mode: 0o700, recursive: true }),
         mkdir(paths.conversationsDirectory, { mode: 0o700, recursive: true }),
         mkdir(paths.draftsDirectory, { mode: 0o700, recursive: true }),
+        mkdir(paths.observabilityDirectory, { mode: 0o700, recursive: true }),
       ])
     })
+    const observabilityStore = new ObservabilityDetailStore({ root: paths.observabilityDirectory })
+    stopObservabilityStore = attachObservabilityDetailStore(observabilityBus, observabilityStore)
+    await observabilityStore.ensure().catch(() => {})
 
     const actorCommandScopes = new Map<string, ProductActorCommandScope>()
     const commandContext = options.eventLog instanceof SqliteRunEventLog
@@ -2215,7 +2227,11 @@ export async function startBuddyService(
           ])
         }
         finally {
-          await host.stop().finally(stopLifecycleDiagnostics)
+          await host.stop().finally(() => {
+            stopObservabilityStore()
+            stopObservabilityForward()
+            stopLifecycleDiagnostics()
+          })
         }
       },
       prepareIdleShutdown() {
@@ -2246,6 +2262,8 @@ export async function startBuddyService(
       throw new AggregateError([error, cleanupError], 'Runtime initialization and cleanup failed')
     }
     finally {
+      stopObservabilityStore()
+      stopObservabilityForward()
       stopLifecycleDiagnostics()
     }
     throw error

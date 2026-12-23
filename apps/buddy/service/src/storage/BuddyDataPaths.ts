@@ -17,6 +17,11 @@ export class BuddyDataPaths {
     return resolve(this.root, 'drafts')
   }
 
+  /** Local observability detail/stats root (safe to delete; not conversation truth). */
+  get observabilityDirectory(): string {
+    return resolve(this.root, 'observability')
+  }
+
   get spacesDirectory(): string {
     return resolve(this.root, 'spaces')
   }
