@@ -45,6 +45,8 @@ import { PRODUCT_LIMITS } from '../../shared/productProtocol/limits'
 import { PRODUCT_METHODS } from '../../shared/productProtocol/methods'
 import { desktopProductContentProject } from '../../shared/productProtocol/transport'
 import { promptsRpc } from '../../shared/prompts/promptApi'
+import { promptOverlayRpc, resolveBaseSystemPrompt } from '../../shared/prompts/promptOverlay'
+import { LEXORA_BUDDY_BASE_SYSTEM_PROMPT } from './agent/resources/createBuddySystemPrompt'
 import { userQuestionsChanged } from '../../shared/questions/userQuestionApi'
 import { toPublicRunEvent } from '../../shared/runs/publicRunEvent'
 import { runNotifications } from '../../shared/runs/runApi'
@@ -183,6 +185,7 @@ import { ProductQueries } from './productProtocol/ProductQueries'
 import { readProductInputDelivery } from './productProtocol/readProductInputDelivery'
 import { registerLocalProductConnection } from './productProtocol/registerLocalProductConnection'
 import { getBuiltinPromptCatalog } from './prompts/builtinPromptCatalog'
+import { PromptOverlayStore } from './prompts/PromptOverlayStore'
 import { createProviderService } from './providers/createProviderService'
 import { createExtensionModelCapabilities } from './providers/extensionModelCapabilities'
 import { ProviderDependents } from './providers/ProviderDependents'
@@ -354,6 +357,7 @@ export async function startBuddyService(
         mkdir(paths.draftsDirectory, { mode: 0o700, recursive: true }),
       ])
     })
+    const promptOverlays = new PromptOverlayStore(options.buddyHome)
 
     const actorCommandScopes = new Map<string, ProductActorCommandScope>()
     const commandContext = options.eventLog instanceof SqliteRunEventLog
@@ -1342,6 +1346,7 @@ export async function startBuddyService(
         models: executionModels,
         runs,
         services: sessionExtensionServices,
+        promptOverlays,
       })
       return service
     })
@@ -1974,7 +1979,26 @@ export async function startBuddyService(
           repository: runs,
           rpc,
         })
-        registerRuntimeRequest(rpc, promptsRpc.get, () => getBuiltinPromptCatalog())
+        registerRuntimeRequest(rpc, promptsRpc.get, async () => {
+          const catalog = getBuiltinPromptCatalog()
+          const overlay = await promptOverlays.read()
+          return {
+            ...catalog,
+            system: resolveBaseSystemPrompt(LEXORA_BUDDY_BASE_SYSTEM_PROMPT, overlay),
+          }
+        })
+        registerRuntimeRequest(rpc, promptOverlayRpc.get, async () => {
+          const overlay = await promptOverlays.read()
+          return {
+            overlay,
+            builtinSystem: LEXORA_BUDDY_BASE_SYSTEM_PROMPT,
+            effectiveSystem: resolveBaseSystemPrompt(LEXORA_BUDDY_BASE_SYSTEM_PROMPT, overlay),
+          }
+        })
+        registerRuntimeRequest(rpc, promptOverlayRpc.set, async (input) => {
+          await promptOverlays.write(input)
+          return { ok: true as const }
+        })
         registerContextPanelRpc({ rpc, runs, events: options.eventLog })
         registerUserQuestionRpc({ rpc: conditionalRpc, service: questions })
         registerExecutionRpc({ rpc, service: executionPresentation, inputs: new ExecutionComposerInputService({ drafts: composerDraftService, conversations, executions: executionRecords, getRunPermissionCeiling, mailbox: createMailboxRepository(options.database), delivery: executionPresentation }) })

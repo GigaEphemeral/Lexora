@@ -37,6 +37,7 @@ import type { ApprovalGrantScope } from '../../shared/permissions/approvalReview
 import type { BuddyPermissionSettings } from '../../shared/permissions/permissionMode'
 import type { PrivateNetworkManagementApi } from '../../shared/privateNetwork/management'
 import type { BuiltinPromptCatalog } from '../../shared/prompts/promptApi'
+import type { PromptOverlayInput, PromptOverlayState } from '../../shared/prompts/promptOverlay'
 import type { LocalBuiltinProviderPreset, LocalCustomProvider, LocalCustomProviderModel, LocalDefaultModel, LocalModelSnapshot, LocalProvider, LocalProviderAuthChallenge, LocalRuntimeModelOption, ProviderChanged } from '../../shared/providers/providerApi'
 import type { ModelCapabilityOverrides } from '../../shared/providers/providerCapabilities'
 import type { ModelCatalogReference } from '../../shared/providers/providerCatalog'
@@ -91,6 +92,8 @@ export const LOCAL_CHAT_IPC_CHANNELS = {
   buddiesUpdate: 'lexora:local-chat:buddies:update',
   buddiesChanged: 'lexora:local-chat:buddies:changed',
   promptsGet: 'lexora:buddy:prompts:get',
+  promptsOverlayGet: 'lexora:buddy:prompts:overlay:get',
+  promptsOverlaySet: 'lexora:buddy:prompts:overlay:set',
   taskMarksList: 'lexora:buddy:task-marks:list',
   taskMarksCreate: 'lexora:buddy:task-marks:create',
   taskMarksUpdate: 'lexora:buddy:task-marks:update',
@@ -378,6 +381,8 @@ export interface LocalChatApi {
   }
   prompts: {
     get: () => Promise<BuiltinPromptCatalog>
+    getOverlay: () => Promise<PromptOverlayState>
+    setOverlay: (input: PromptOverlayInput) => Promise<{ ok: true }>
   }
   privateNetwork: PrivateNetworkManagementApi
   runtime: {

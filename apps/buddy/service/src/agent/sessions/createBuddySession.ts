@@ -73,6 +73,8 @@ export interface CreateBuddySessionOptions {
   inProcessExtensions: readonly BuddyInProcessExtension[]
   resources: BuddySessionResources
   thinkingLevel?: CreateAgentSessionOptions['thinkingLevel']
+  /** Resolved base system prompt from the user overlay / preset (R-23). */
+  systemBase?: string
 }
 
 export interface CreatedBuddySession {
@@ -261,6 +263,7 @@ async function createConfiguredBuddySession(
     executionProfile: options.executionProfile,
     platform: options.platform,
     settingsManager,
+    systemBase: options.systemBase,
   })
   const linux = options.resources.linux
   const result = await createAgentSession({

@@ -36,11 +36,14 @@ export interface CreateBuddySystemPromptOptions extends ExecutionPermissionSetti
   includePermissions?: boolean
   directoryContext?: string
   platform?: NodeJS.Platform
+  /** Resolved user/preset base system prompt; defaults to the built-in companion prompt. */
+  systemBase?: string
 }
 
 export function createBuddySystemPrompt(options: CreateBuddySystemPromptOptions): string {
+  const base = options.systemBase?.trim() || LEXORA_BUDDY_BASE_SYSTEM_PROMPT
   const sections = [
-    LEXORA_BUDDY_BASE_SYSTEM_PROMPT,
+    base,
     ...options.includePermissions === false ? [] : [createBuddyExecutionPrompt(options.executionProfile, options.platform, undefined, options.fileAccessLimit)],
   ]
   if (options.includePermissions !== false && options.executionProfile !== 'full_access' && options.approvalPolicy === 'manual')

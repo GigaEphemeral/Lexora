@@ -45,6 +45,8 @@ export interface CreateBuddyResourceLoaderOptions {
   inProcessExtensions: readonly BuddyInProcessExtension[]
   platform?: NodeJS.Platform
   settingsManager?: SettingsManager
+  /** Resolved base system prompt from the user overlay / preset (R-23). */
+  systemBase?: string
 }
 
 export function createBuddySettingsManager(): SettingsManager {
@@ -82,6 +84,7 @@ export async function createBuddyResourceLoader(
     executionProfile: options.executionProfile,
     platform: options.platform,
     includePermissions: false,
+    systemBase: options.systemBase,
   })
   const loader = new DefaultResourceLoader({
     additionalExtensionPaths: [],

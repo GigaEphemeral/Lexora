@@ -14,6 +14,8 @@ const props = defineProps<{
   variant: PromptVariant
   language: BuddyLocale
   writeClipboardText: (text: string) => Promise<void>
+  /** When true, show “user overlay” instead of built-in readonly. */
+  editableBadge?: boolean
 }>()
 const emit = defineEmits<{ selectVariant: [id: string] }>()
 const { t } = useBuddyI18n(() => props.language)
@@ -47,7 +49,7 @@ async function copy() {
         </h2>
         <span class="inline-flex flex-none items-center gap-[4px] text-muted text-[11px]">
           <DesktopIcon :component="LockClosed16Regular" :size="14" />
-          {{ t('desktop.prompts.readonly') }}
+          {{ t(props.editableBadge ? 'desktop.prompts.userOverlay' : 'desktop.prompts.readonly') }}
         </span>
       </div>
       <p class="prompt-detail__description col-[1] m-0 text-muted text-[12px] leading-[1.7]">

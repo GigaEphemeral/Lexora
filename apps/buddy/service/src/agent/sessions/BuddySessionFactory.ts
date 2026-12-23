@@ -6,10 +6,13 @@ import type { ProviderExecutionModelResolver } from '../../providers/ProviderExe
 import type { ConversationRepository } from '../../storage/conversationRepository'
 import type { RunRepository } from '../../storage/runRepository'
 import type { BuddySessionExtensionServices } from '../extensions/createBuddySessionExtensions'
+import type { PromptOverlayStore } from '../../prompts/PromptOverlayStore'
 import type { BuddySessionBlueprint } from './BuddySessionBlueprint'
 import type { BuddyConversationTree } from './tree/BuddyConversationTree'
 import { join, resolve } from 'node:path'
+import { resolveBaseSystemPrompt } from '../../../../shared/prompts/promptOverlay'
 import { ApplicationEvents } from '../../../../shared/observability/ApplicationEvents'
+import { LEXORA_BUDDY_BASE_SYSTEM_PROMPT } from '../resources/createBuddySystemPrompt'
 import { isExecutionProfileWithin } from '../../../../shared/permissions/executionProfile'
 import { AttachmentToolWorkspace } from '../../attachments/AttachmentToolWorkspace'
 import { conversationImageDirectory, ImageBlobStore } from '../../attachments/ImageBlobStore'
@@ -40,6 +43,7 @@ export interface BuddySessionFactoryOptions {
   >
   runs: Pick<RunRepository, 'findById'>
   services: BuddySessionExtensionServices
+  promptOverlays?: PromptOverlayStore
 }
 
 export interface BuddySessionFactoryInput {
@@ -134,6 +138,8 @@ export class BuddySessionFactory {
     try {
       const tree = await this.#options.tree.open(run, blueprint.canonicalRoot, selected.model)
       let reusable: ReturnType<typeof createReusableBuddySession> | undefined
+      const overlay = await this.#options.promptOverlays?.read().catch(() => null)
+      const systemBase = resolveBaseSystemPrompt(LEXORA_BUDDY_BASE_SYSTEM_PROMPT, overlay)
       const session = await createBuddySession({
         writeImageMaterial: (text, signal) => imageMaterials.write(text, signal),
         readImage: this.#options.services.imageReading ? input => this.#options.services.imageReading!.read({ ...input, runId: extensions.runContext.current?.runId, preferences: extensions.runContext.current?.imagePreferences }) : undefined,
@@ -155,6 +161,7 @@ export class BuddySessionFactory {
         modelRuntime: selected.runtime,
         resources: blueprint.resources,
         thinkingLevel: input.thinkingLevel,
+        systemBase,
       })
 
       const inputWorkspace = blueprint.linuxWorkspace ? undefined : new AttachmentToolWorkspace(blueprint.scratchRoot)
