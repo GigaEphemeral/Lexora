@@ -36,6 +36,9 @@ const toggleDisabled = computed(() => props.busy || (props.inSpace && !props.ski
             <NTag v-if="skill.plugin" class="skill-row__builtin" size="small" :bordered="false" :title="skill.plugin.extensionId">
               {{ t('desktop.skills.pluginSource', { name: skill.plugin.extensionName }) }}
             </NTag>
+            <NTag v-for="tag in skill.tags ?? []" :key="tag" class="skill-row__tag" size="small" :bordered="false">
+              {{ tag }}
+            </NTag>
           </span>
           <span class="skill-row__description overflow-hidden text-muted text-[0.78rem] leading-[1.6]">{{ skill.description }}</span>
         </span>
@@ -66,7 +69,7 @@ const toggleDisabled = computed(() => props.busy || (props.inSpace && !props.ski
 .skill-row__icon { box-shadow: inset 0 1px 0 var(--buddy-surface-raised); }
 
 .skill-row__heading { gap: 0.4rem 0.55rem; }
-.skill-row__builtin { flex: none; color: var(--buddy-text-secondary); }
+.skill-row__builtin, .skill-row__tag { flex: none; color: var(--buddy-text-secondary); }
 .skill-row__description { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .is-shadowed .skill-row__name, .is-shadowed .skill-row__description { color: var(--buddy-text-muted); }
 @media (max-width: 900px) {

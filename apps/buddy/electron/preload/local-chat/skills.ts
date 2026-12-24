@@ -15,8 +15,16 @@ export function createSkillsApi(): Pick<LocalChatApi, 'skills'> {
     install: input => ipcRenderer.invoke(LOCAL_CHAT_IPC_CHANNELS.skillsInstall, { ...input, candidateIds: [...input.candidateIds] }),
     discard: previewId => ipcRenderer.invoke(LOCAL_CHAT_IPC_CHANNELS.skillsDiscard, { previewId }),
     setEnabled: input => ipcRenderer.invoke(LOCAL_CHAT_IPC_CHANNELS.skillsSetEnabled, { ...input }),
+    setEnabledMany: input => ipcRenderer.invoke(LOCAL_CHAT_IPC_CHANNELS.skillsSetEnabledMany, {
+      spaceId: input.spaceId,
+      enabled: input.enabled,
+      items: input.items.map(item => ({ ...item })),
+    }),
     remove: input => ipcRenderer.invoke(LOCAL_CHAT_IPC_CHANNELS.skillsRemove, { ...input }),
     reveal: input => ipcRenderer.invoke(LOCAL_CHAT_IPC_CHANNELS.skillsReveal, { ...input }),
+    stats: () => ipcRenderer.invoke(LOCAL_CHAT_IPC_CHANNELS.skillsStats),
+    clearStats: () => ipcRenderer.invoke(LOCAL_CHAT_IPC_CHANNELS.skillsClearStats),
+    revealStats: () => ipcRenderer.invoke(LOCAL_CHAT_IPC_CHANNELS.skillsRevealStats),
     onChanged(listener) {
       const handle = (_event: Electron.IpcRendererEvent, input: SkillChangeNotice) => listener(Object.freeze({ ...input }))
       ipcRenderer.on(LOCAL_CHAT_IPC_CHANNELS.skillsChanged, handle)

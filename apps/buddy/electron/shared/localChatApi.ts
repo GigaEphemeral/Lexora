@@ -48,7 +48,7 @@ import type { LocalRun, LocalRunEvent } from '../../shared/runs/runApi'
 import type { LocalTaskMetrics, TaskMetricsChanged } from '../../shared/runs/taskMetricsApi'
 import type { ProductRecoveryItem } from '../../shared/runtime/productRecovery'
 import type { LocalBuddyServiceSupervisorState } from '../../shared/runtime/serviceState'
-import type { LocalSkillCatalog, SkillChangeNotice, SkillDetail, SkillDirectoryRequest, SkillFileTarget, SkillInstallPreview, SkillPreviewInput } from '../../shared/skills/skillApi'
+import type { LocalSkillCatalog, SkillChangeNotice, SkillDetail, SkillDirectoryRequest, SkillFileTarget, SkillInstallPreview, SkillPreviewInput, SkillStatsSnapshot } from '../../shared/skills/skillApi'
 
 import type { GitProgram, GitProgramAction, RepositoryActionResult, RepositoryDiff } from '../../shared/spaces/repository'
 import type { LocalSpace, LocalSpaceCreateInput, LocalSpaceFile, LocalSpaceUpdateInput, SpaceChangeNotice } from '../../shared/spaces/spaceApi'
@@ -284,8 +284,12 @@ export const LOCAL_CHAT_IPC_CHANNELS = {
   skillsInstall: 'lexora:buddy:skills:install',
   skillsDiscard: 'lexora:buddy:skills:discard',
   skillsSetEnabled: 'lexora:buddy:skills:set-enabled',
+  skillsSetEnabledMany: 'lexora:buddy:skills:set-enabled-many',
   skillsRemove: 'lexora:buddy:skills:remove',
   skillsReveal: 'lexora:buddy:skills:reveal',
+  skillsStats: 'lexora:buddy:skills:stats',
+  skillsClearStats: 'lexora:buddy:skills:clear-stats',
+  skillsRevealStats: 'lexora:buddy:skills:reveal-stats',
   skillsChanged: 'lexora:buddy:skills:changed',
   skillsReviewRequested: 'lexora:buddy:skills:review-requested',
   usageSnapshot: 'lexora:buddy:usage:snapshot',
@@ -501,8 +505,16 @@ export interface LocalChatApi {
     install: (input: { previewId: string, candidateIds: readonly string[] }) => Promise<LocalSkillCatalog>
     discard: (previewId: string) => Promise<unknown>
     setEnabled: (input: { spaceId: string | null, id: string, enabled: boolean, revision: string }) => Promise<LocalSkillCatalog>
+    setEnabledMany: (input: {
+      spaceId: string | null
+      enabled: boolean
+      items: readonly { id: string, revision: string }[]
+    }) => Promise<LocalSkillCatalog>
     remove: (input: { spaceId: string | null, id: string, revision: string }) => Promise<LocalSkillCatalog>
     reveal: (input: { spaceId: string | null, id: string }) => Promise<void>
+    stats: () => Promise<SkillStatsSnapshot>
+    clearStats: () => Promise<LocalMutationResult>
+    revealStats: () => Promise<void>
     onChanged: (listener: (event: SkillChangeNotice) => void) => () => void
     onReview: (listener: (preview: SkillInstallPreview) => void) => () => void
   }

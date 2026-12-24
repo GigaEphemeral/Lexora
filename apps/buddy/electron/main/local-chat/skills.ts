@@ -27,9 +27,18 @@ export function registerSkillsIpc({ handle, request, options }: LocalChatIpcCont
   handle(LOCAL_CHAT_IPC_CHANNELS.skillsInstall, (_event, input) => request(skillsRpc.install, skillsRequestSchemas.install.parse(input), 120_000))
   handle(LOCAL_CHAT_IPC_CHANNELS.skillsDiscard, (_event, input) => request(skillsRpc.discard, skillsRequestSchemas.discard.parse(input)))
   handle(LOCAL_CHAT_IPC_CHANNELS.skillsSetEnabled, (_event, input) => request(skillsRpc.setEnabled, skillsRequestSchemas.setEnabled.parse(input)))
+  handle(LOCAL_CHAT_IPC_CHANNELS.skillsSetEnabledMany, (_event, input) => request(skillsRpc.setEnabledMany, skillsRequestSchemas.setEnabledMany.parse(input)))
   handle(LOCAL_CHAT_IPC_CHANNELS.skillsRemove, (_event, input) => request(skillsRpc.remove, skillsRequestSchemas.remove.parse(input)))
   handle(LOCAL_CHAT_IPC_CHANNELS.skillsReveal, async (_event, input) => {
     const result = await request(skillsRpc.get, skillsRequestSchemas.target.parse(input))
     shell.showItemInFolder(result.skill.filePath)
+  })
+  handle(LOCAL_CHAT_IPC_CHANNELS.skillsStats, () => request(skillsRpc.stats, {}))
+  handle(LOCAL_CHAT_IPC_CHANNELS.skillsClearStats, () => request(skillsRpc.clearStats, {}))
+  handle(LOCAL_CHAT_IPC_CHANNELS.skillsRevealStats, async () => {
+    const snapshot = await request(skillsRpc.stats, {})
+    const error = await shell.openPath(snapshot.paths.root)
+    if (error)
+      throw new Error(error)
   })
 }

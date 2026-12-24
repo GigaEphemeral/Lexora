@@ -3,7 +3,7 @@ import type { DeepReadonly } from '../runtime/apiValidation'
 import { z } from 'zod'
 import { directoryPageSchema, filePreviewSchema } from '../files/filePreview'
 import { mediaPreviewLocationSchema } from '../files/mediaPreview'
-import { idSchema, validationResponseSchemas } from '../runtime/apiValidation'
+import { idSchema, validationRequestSchemas, validationResponseSchemas } from '../runtime/apiValidation'
 
 export const skillReferenceSchema = z.object({
   id: idSchema,
@@ -47,6 +47,8 @@ export const skillSchema = z.object({
   canUpdate: z.boolean(),
   canRemove: z.boolean(),
   busy: z.boolean(),
+  /** Frontmatter tags for governance / filtering (R-22). */
+  tags: z.array(z.string().min(1).max(64)).max(32).default([]),
 }).strict()
 export type LocalSkill = DeepReadonly<z.infer<typeof skillSchema>>
 
@@ -101,8 +103,29 @@ export const skillsRequestSchemas = {
   install: z.object({ previewId: idSchema, candidateIds: z.array(idSchema).min(1).max(100) }).strict(),
   discard: z.object({ previewId: idSchema }).strict(),
   setEnabled: targetSchema.extend({ enabled: z.boolean(), revision: z.string() }),
+  setEnabledMany: scopeSchema.extend({
+    enabled: z.boolean(),
+    items: z.array(z.object({ id: idSchema, revision: z.string() }).strict()).min(1).max(200),
+  }),
   remove: targetSchema.extend({ revision: z.string() }),
+  stats: validationRequestSchemas.empty,
+  clearStats: validationRequestSchemas.empty,
 } as const
+
+export const skillStatRowSchema = z.object({
+  skillName: z.string().min(1),
+  invocations: z.number().int().nonnegative(),
+  errors: z.number().int().nonnegative(),
+  totalDurationMs: z.number().nonnegative(),
+  lastAt: z.string().optional(),
+}).strict()
+export type SkillStatRow = DeepReadonly<z.infer<typeof skillStatRowSchema>>
+
+export const skillStatsSnapshotSchema = z.object({
+  rows: z.array(skillStatRowSchema),
+  paths: z.object({ root: z.string(), file: z.string() }).strict(),
+}).strict()
+export type SkillStatsSnapshot = DeepReadonly<z.infer<typeof skillStatsSnapshotSchema>>
 
 export const skillsResponseSchemas = {
   skills: z.object({
@@ -118,6 +141,7 @@ export const skillsResponseSchemas = {
     compatibility: z.string().nullable(),
   }).strict(),
   preview: previewSchema,
+  stats: skillStatsSnapshotSchema,
 } as const
 export type SkillDetail = DeepReadonly<z.infer<typeof skillsResponseSchemas.detail>>
 
@@ -132,7 +156,10 @@ export const skillsRpc = {
   install: { method: 'skills.install', input: skillsRequestSchemas.install, response: skillsResponseSchemas.skills },
   discard: { method: 'skills.discard', input: skillsRequestSchemas.discard, response: validationResponseSchemas.mutation },
   setEnabled: { method: 'skills.setEnabled', input: skillsRequestSchemas.setEnabled, response: skillsResponseSchemas.skills },
+  setEnabledMany: { method: 'skills.setEnabledMany', input: skillsRequestSchemas.setEnabledMany, response: skillsResponseSchemas.skills },
   remove: { method: 'skills.remove', input: skillsRequestSchemas.remove, response: skillsResponseSchemas.skills },
+  stats: { method: 'skills.stats', input: skillsRequestSchemas.stats, response: skillsResponseSchemas.stats },
+  clearStats: { method: 'skills.clearStats', input: skillsRequestSchemas.clearStats, response: validationResponseSchemas.mutation },
 } as const satisfies Record<string, RuntimeRequestContract>
 
 export const skillChangedSchema = scopeSchema.extend({

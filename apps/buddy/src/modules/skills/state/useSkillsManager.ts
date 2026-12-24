@@ -1,4 +1,4 @@
-import type { LocalSkill, LocalSkillCatalog, SkillDetail, SkillInstallPreview, SkillOrigin } from '@buddy-shared/skills/skillApi'
+import type { LocalSkill, LocalSkillCatalog, SkillDetail, SkillInstallPreview, SkillOrigin, SkillStatsSnapshot } from '@buddy-shared/skills/skillApi'
 import type { Ref } from 'vue'
 import type { SkillsContext } from '../skillsContext'
 import type { BuddyLocale } from '@/i18n/buddyI18n'
@@ -20,9 +20,11 @@ export function useSkillsManager(context: SkillsManagerOptions, scope: Readonly<
   const loading = shallowRef(false)
   const busy = shallowRef(false)
   const error = shallowRef<string | null>(null)
+  const stats = shallowRef<SkillStatsSnapshot | null>(null)
   let version = 0
   let loadVersion = 0
   let detailVersion = 0
+  let statsVersion = 0
   let disposed = false
 
   async function load(forceReload = false) {
@@ -141,6 +143,43 @@ export function useSkillsManager(context: SkillsManagerOptions, scope: Readonly<
     return mutate(() => context.api.setEnabled({ spaceId, id: skill.id, revision: skill.managementRevision ?? skill.revision, enabled }), result => catalog.value = result)
   }
 
+  function setEnabledMany(skills: readonly LocalSkill[], enabled: boolean) {
+    const items = skills
+      .filter(skill => skill.managedBy !== 'plugin' && skill.managedBy !== 'directory')
+      .map(skill => ({ id: skill.id, revision: skill.managementRevision ?? skill.revision }))
+    if (!items.length)
+      return
+    const spaceId = scope.value
+    return mutate(() => context.api.setEnabledMany({ spaceId, enabled, items }), result => catalog.value = result)
+  }
+
+  async function loadStats() {
+    if (!enabled.value)
+      return
+    const current = ++statsVersion
+    try {
+      await context.ready
+      const result = await context.api.stats()
+      if (!disposed && current === statsVersion)
+        stats.value = result
+    }
+    catch {
+      if (!disposed && current === statsVersion)
+        stats.value = { rows: [], paths: { root: '', file: '' } }
+    }
+  }
+
+  function clearStats() {
+    return mutate(async () => {
+      await context.api.clearStats()
+      return context.api.stats()
+    }, result => stats.value = result)
+  }
+
+  function revealStats() {
+    return mutate(() => context.api.revealStats(), () => {})
+  }
+
   function remove(skill: LocalSkill) {
     if (skill.managedBy === 'plugin')
       return
@@ -164,6 +203,7 @@ export function useSkillsManager(context: SkillsManagerOptions, scope: Readonly<
     closeDetail()
     closePreview()
     void load()
+    void loadStats()
   }, { immediate: true, flush: 'sync' })
   let eventSource: string | undefined
   let lastSequence = 0
@@ -211,5 +251,29 @@ export function useSkillsManager(context: SkillsManagerOptions, scope: Readonly<
     closePreview()
   })
 
-  return { catalog, detail, selectedSkill, detailLoading, detailError, preview, busy, loading, error, load, inspect, closeDetail, startPreview, closePreview, install, setEnabled, remove, reveal }
+  return {
+    catalog,
+    detail,
+    selectedSkill,
+    detailLoading,
+    detailError,
+    preview,
+    busy,
+    loading,
+    error,
+    stats,
+    load,
+    loadStats,
+    inspect,
+    closeDetail,
+    startPreview,
+    closePreview,
+    install,
+    setEnabled,
+    setEnabledMany,
+    clearStats,
+    revealStats,
+    remove,
+    reveal,
+  }
 }

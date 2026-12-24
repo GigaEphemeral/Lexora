@@ -209,8 +209,10 @@ import { observeSkillDiagnostics, observeSkillNotifications } from './skills/obs
 import {
   registerSkillCatalogRpc,
   registerSkillServiceRpc,
+  registerSkillStatsRpc,
   SkillService,
 } from './skills/SkillService'
+import { SkillStatsStore } from './skills/SkillStatsStore'
 import { LinuxWorkspaceRuntime } from './spaces/LinuxWorkspaceRuntime'
 import { registerSpaceFileRpc } from './spaces/registerSpaceFileRpc'
 import { registerSpaceQueries, registerSpaceRpc } from './spaces/registerSpaceRpc'
@@ -331,6 +333,7 @@ export async function startBuddyService(
   let stopExecution: () => Promise<void> = async () => {}
   let stopObservabilityStore = () => {}
   let stopMonitoringPlugin = () => {}
+  let stopSkillStats = () => {}
   const notify = (method: string, params: unknown) => clients.notify('product', method, params)
   try {
     await host.start('runtime.clients', ({ defer }) => {
@@ -375,6 +378,9 @@ export async function startBuddyService(
     stopMonitoringPlugin = () => {
       void monitoringPlugin.deactivate().catch(() => {})
     }
+    const skillStats = new SkillStatsStore(paths.observabilityDirectory)
+    await skillStats.load().catch(() => {})
+    stopSkillStats = skillStats.attach(observabilityBus)
 
     const actorCommandScopes = new Map<string, ProductActorCommandScope>()
     const commandContext = options.eventLog instanceof SqliteRunEventLog
@@ -1963,6 +1969,7 @@ export async function startBuddyService(
             },
           })
           registerSkillServiceRpc(rpc, skillService)
+          registerSkillStatsRpc(rpc, skillStats)
           registerRuntimeRequest(rpc, extensionActionRpc.list, (_input, signal) => extensionActions.list(signal))
           registerRuntimeRequest(rpc, extensionActionRpc.invoke, (input, signal) => extensionActions.invoke(input, signal))
           return
@@ -1972,6 +1979,7 @@ export async function startBuddyService(
         } })
         registerSpaceQueries({ rpc, service: spaceService })
         registerSkillCatalogRpc(rpc, skillService)
+        registerSkillStatsRpc(rpc, skillStats)
         registerNotificationRpc({
           rpc,
           service: notificationService,
@@ -2238,6 +2246,7 @@ export async function startBuddyService(
         }
         finally {
           await host.stop().finally(() => {
+            stopSkillStats()
             stopMonitoringPlugin()
             stopObservabilityStore()
             stopObservabilityForward()
@@ -2273,6 +2282,7 @@ export async function startBuddyService(
       throw new AggregateError([error, cleanupError], 'Runtime initialization and cleanup failed')
     }
     finally {
+      stopSkillStats()
       stopMonitoringPlugin()
       stopObservabilityStore()
       stopObservabilityForward()

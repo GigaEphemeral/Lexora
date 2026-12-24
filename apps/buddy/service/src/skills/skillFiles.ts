@@ -176,7 +176,22 @@ export function parseSkillDocument(path: string, content: Buffer, paths = { base
     baseDirectory: paths.dirname(path),
     manualOnly: frontmatter['disable-model-invocation'] === true,
     compatibility: typeof frontmatter.compatibility === 'string' ? frontmatter.compatibility : null,
+    tags: parseSkillTags(frontmatter.tags ?? frontmatter.tag),
   }
+}
+
+/** Normalize skill frontmatter tags into a stable, unique list (R-22). */
+export function parseSkillTags(value: unknown): string[] {
+  const raw = Array.isArray(value)
+    ? value
+    : typeof value === 'string'
+      ? value.split(/[,;|/]/u)
+      : []
+  const tags = raw
+    .map(entry => typeof entry === 'string' ? entry.trim() : '')
+    .filter(Boolean)
+    .map(tag => tag.slice(0, 64))
+  return [...new Set(tags)].slice(0, 32)
 }
 
 export async function readSkill(filePath: string, allowedRoot = dirname(filePath)) {

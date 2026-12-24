@@ -19,6 +19,10 @@ function fixture() {
   const api = {
     list: vi.fn<SkillsContext['api']['list']>().mockResolvedValue(catalog('initial')),
     setEnabled: vi.fn<SkillsContext['api']['setEnabled']>().mockResolvedValue(catalog('updated')),
+    setEnabledMany: vi.fn<SkillsContext['api']['setEnabledMany']>().mockResolvedValue(catalog('batch')),
+    stats: vi.fn<SkillsContext['api']['stats']>().mockResolvedValue({ rows: [], paths: { root: '/tmp/stats', file: '/tmp/stats/skills.json' } }),
+    clearStats: vi.fn<SkillsContext['api']['clearStats']>().mockResolvedValue({ ok: true as const }),
+    revealStats: vi.fn<SkillsContext['api']['revealStats']>().mockResolvedValue(undefined),
     onChanged: () => () => {},
     discard: async () => {},
   } as unknown as SkillsContext['api']

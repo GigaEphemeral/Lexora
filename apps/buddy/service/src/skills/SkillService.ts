@@ -31,6 +31,7 @@ import { prepareSkillSource, writeSkillFiles } from './skillImport'
 import { SkillInspector } from './SkillInspector'
 import { SkillPackageCache } from './SkillPackageCache'
 import { SkillSourceCache } from './SkillSourceCache'
+import type { SkillStatsStore } from './SkillStatsStore'
 
 export interface BuddySkillResolution {
   readonly desktopSkills?: readonly DesktopSkillReference[]
@@ -367,6 +368,25 @@ export class SkillService {
         return (await this.#resolve(input.spaceId, true)).catalog
       this.#options.repository.save({ ...record, enabled: input.enabled, updatedAt: new Date().toISOString() })
       this.#installationCommitted(input.spaceId, 'enabled', [record.id])
+      return this.#list(input.spaceId, true)
+    })
+  }
+
+  /** Batch enable/disable for tag-tree governance (R-22). */
+  setEnabledMany(input: { spaceId: string | null, enabled: boolean, items: readonly { id: string, revision: string }[] }) {
+    input = copyEventSnapshot(input)
+    return this.#mutate(async () => {
+      const changed: string[] = []
+      for (const item of input.items) {
+        await this.#currentSkill(input.spaceId, item.id, item.revision, 'enable')
+        const record = this.#record(item.id)
+        if (record.enabled === input.enabled)
+          continue
+        this.#options.repository.save({ ...record, enabled: input.enabled, updatedAt: new Date().toISOString() })
+        changed.push(record.id)
+      }
+      if (changed.length)
+        this.#installationCommitted(input.spaceId, 'enabled', changed)
       return this.#list(input.spaceId, true)
     })
   }
@@ -774,6 +794,7 @@ export class SkillService {
                     canRemove: false,
                     canUpdate: false,
                     busy: false,
+                    tags: loaded.tags ?? [],
                   },
                 })
               }
@@ -864,6 +885,7 @@ export class SkillService {
           canRemove: record.managedBy === 'user' && record.spaceId === spaceId,
           canUpdate: record.managedBy === 'user' && record.spaceId === spaceId,
           busy: this.#options.repository.hasActiveRuns(record.spaceId),
+          tags: loaded?.tags ?? [],
         },
       })
     }
@@ -913,6 +935,7 @@ export class SkillService {
           canRemove: false,
           canUpdate: false,
           busy: false,
+          tags: loaded?.tags ?? [],
         },
       })
     }
@@ -1150,6 +1173,7 @@ function directoryCandidate(id: string, spaceId: string | null, path: string, na
       canRemove: false,
       canUpdate: false,
       busy: false,
+      tags: loaded?.tags ?? [],
     },
   }
 }
@@ -1213,7 +1237,22 @@ export function registerSkillServiceRpc(rpc: RuntimeRequestRegistrar, service: S
       return { ok: true as const }
     }),
     registerRuntimeRequest(rpc, skillsRpc.setEnabled, input => service.setEnabled(input)),
+    registerRuntimeRequest(rpc, skillsRpc.setEnabledMany, input => service.setEnabledMany(input)),
     registerRuntimeRequest(rpc, skillsRpc.remove, input => service.remove(input)),
+  ]
+  return () => stops.forEach(stop => stop())
+}
+
+export function registerSkillStatsRpc(rpc: RuntimeRequestRegistrar, stats: SkillStatsStore): () => void {
+  const stops = [
+    registerRuntimeRequest(rpc, skillsRpc.stats, async () => {
+      await stats.load().catch(() => {})
+      return stats.snapshot()
+    }),
+    registerRuntimeRequest(rpc, skillsRpc.clearStats, async () => {
+      await stats.clear()
+      return { ok: true as const }
+    }),
   ]
   return () => stops.forEach(stop => stop())
 }

@@ -12,7 +12,7 @@ import { assertDesktopSkillFile, isDesktopSkillPath } from './desktopSkill'
 import { MAX_SKILL_BYTES, MAX_SKILL_FILES, MAX_SKILL_PACKAGE_BYTES, parseSkillDocument, readSkill, readSkillDocument, requireSkillPath, SkillError } from './skillFiles'
 
 export type ResolvedSkill = EventSnapshot<Omit<LoadedSkill, 'files' | 'modes'>>
-export type SkillMetadata = Pick<ResolvedSkill, 'name' | 'description' | 'path' | 'baseDirectory' | 'referenceRevision' | 'revision' | 'manualOnly'>
+export type SkillMetadata = Pick<ResolvedSkill, 'name' | 'description' | 'path' | 'baseDirectory' | 'referenceRevision' | 'revision' | 'manualOnly' | 'tags'>
 
 interface CachedPackage {
   signature: string
