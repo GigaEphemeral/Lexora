@@ -111,7 +111,7 @@ export class SkillPackageCache {
         const document = parseSkillDocument(path, content.value)
         if (!document.description)
           throw new SkillError('SKILL_INVALID')
-        return copyEventSnapshot({ name: document.name, description: document.description, path: document.path, baseDirectory: document.baseDirectory, referenceRevision: document.referenceRevision, revision: document.referenceRevision, manualOnly: document.manualOnly })
+        return copyEventSnapshot({ name: document.name, description: document.description, path: document.path, baseDirectory: document.baseDirectory, referenceRevision: document.referenceRevision, revision: document.referenceRevision, manualOnly: document.manualOnly, tags: document.tags })
       }))
       this.#assertGeneration(generation)
       results.push(...parsed)

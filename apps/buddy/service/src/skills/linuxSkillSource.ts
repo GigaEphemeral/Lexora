@@ -101,8 +101,8 @@ export function linuxSkillSource(space: SpaceRecord | null, files?: LinuxSkillFi
           const document = await readDocument(path).catch(() => null)
           if (!document)
             return { path, id, loaded: null }
-          const { name, description, baseDirectory, referenceRevision, revision, manualOnly } = document
-          return { path, id, loaded: { path, name, description, baseDirectory, referenceRevision, revision, manualOnly } }
+          const { name, description, baseDirectory, referenceRevision, revision, manualOnly, tags } = document
+          return { path, id, loaded: { path, name, description, baseDirectory, referenceRevision, revision, manualOnly, tags } }
         }))
         found.push(...batch)
       }
