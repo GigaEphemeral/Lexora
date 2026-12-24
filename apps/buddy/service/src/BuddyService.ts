@@ -1979,7 +1979,6 @@ export async function startBuddyService(
         } })
         registerSpaceQueries({ rpc, service: spaceService })
         registerSkillCatalogRpc(rpc, skillService)
-        registerSkillStatsRpc(rpc, skillStats)
         registerNotificationRpc({
           rpc,
           service: notificationService,
