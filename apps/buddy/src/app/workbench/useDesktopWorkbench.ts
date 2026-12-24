@@ -43,6 +43,11 @@ import { absolute, contains, FileOperationService } from './FileOperationService
 import { createFileClosePreparation } from './prepareFileClose'
 import { registerDesktopContributions } from './registerDesktopContributions'
 import { restoreTaskInputViews } from './restoreTaskInputViews'
+import {
+  collectPendingTaskIds,
+  missingPendingTaskIds,
+  nonPendingMainViewIds,
+} from './pendingTaskLayout'
 import { draftResource, isLegacyDraftResource, parseTaskResource, resolveTaskResource, taskResource } from './taskResource'
 import { TaskWindows } from './TaskWindows'
 import { TaskWorkspacePool } from './TaskWorkspacePool'
@@ -277,6 +282,36 @@ export function useDesktopWorkbench(options: { beforeExtensionClose?: (viewId: s
     const { branchId, ...placement } = destination
     await activateTask(taskResource(id, branchId), options.taskIndex.index.tasks.value.find(task => task.id === id)?.title ?? labels().tasks, placement)
   }
+  async function openPendingTaskSplits(): Promise<void> {
+    const pending = collectPendingTaskIds(options.taskIndex.index.activities.value)
+    if (!pending.length)
+      return
+    await router.push('/tasks')
+    const missing = missingPendingTaskIds(controller.layout, pending)
+    for (const [index, id] of missing.entries()) {
+      await openTask(id, index === 0 && panes(controller.layout.root).every(pane => !pane.view)
+        ? {}
+        : { paneId: center(), direction: 'right' })
+    }
+    const focusId = pending.find(id => panes(controller.layout.root).some((pane) => {
+      const view = pane.view ? controller.layout.views[pane.view] : undefined
+      return view?.resource.scheme === 'task' && view.resource.id === id
+    }))
+    if (!focusId)
+      return
+    const view = Object.values(controller.layout.views).find(entry => entry.resource.scheme === 'task' && entry.resource.id === focusId)
+    if (view && !taskWindows.focus(view.id))
+      controller.focus(view.id)
+  }
+  async function closeNonPendingPanes(): Promise<void> {
+    const pending = new Set(collectPendingTaskIds(options.taskIndex.index.activities.value))
+    if (!pending.size)
+      return
+    const closing = nonPendingMainViewIds(controller.layout, pending)
+    if (!closing.length)
+      return
+    await controller.closeMany(closing).catch(options.onError)
+  }
   function revealTask(id: string, signal: AbortSignal, branchId?: string): Promise<void> {
     const target = taskWindows.resourceView(taskResource(id, branchId))
     const sibling = !target && branchId
@@ -501,6 +536,21 @@ export function useDesktopWorkbench(options: { beforeExtensionClose?: (viewId: s
     for (const direction of ['left', 'right', 'up', 'down'] as const) {
       scope.command({ id: `view.split.${direction}`, label: () => labels()[direction === 'right' ? 'split' : direction === 'down' ? 'splitDown' : direction === 'left' ? 'splitLeft' : 'splitUp'], keybinding: direction === 'right' ? 'Mod+\\' : direction === 'down' ? 'Mod+Shift+\\' : undefined, execute: context => newTask({ ...taskDestination(context), paneId: context.pane?.id ?? center(), direction }) })
     }
+    scope.command({
+      id: 'task.openPendingSplits',
+      label: () => labels().openPendingSplits,
+      enabled: () => collectPendingTaskIds(options.taskIndex.index.activities.value).length > 0,
+      execute: () => openPendingTaskSplits(),
+    })
+    scope.command({
+      id: 'task.closeNonPending',
+      label: () => labels().closeNonPending,
+      enabled: () => {
+        const pending = new Set(collectPendingTaskIds(options.taskIndex.index.activities.value))
+        return pending.size > 0 && nonPendingMainViewIds(controller.layout, pending).length > 0
+      },
+      execute: () => closeNonPendingPanes(),
+    })
     scope.command({
       id: 'file.openInTab',
       label: () => translateBuddy(language.value, 'desktop.files.openInTab'),
