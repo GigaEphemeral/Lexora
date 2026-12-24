@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  CONCISE_SYSTEM_PROMPT_PRESET,
-  THOROUGH_SYSTEM_PROMPT_PRESET,
-  resolveBaseSystemPrompt,
-} from '../promptOverlay'
+import { promptOverlaySchema, resolveBaseSystemPrompt } from '../promptOverlay'
 
 describe('resolveBaseSystemPrompt', () => {
   const builtin = 'BUILTIN_BASE'
@@ -11,16 +7,44 @@ describe('resolveBaseSystemPrompt', () => {
   it('returns builtin for empty overlay or builtin preset', () => {
     expect(resolveBaseSystemPrompt(builtin, null)).toBe(builtin)
     expect(resolveBaseSystemPrompt(builtin, { presetId: 'builtin' })).toBe(builtin)
+    expect(resolveBaseSystemPrompt(builtin, { presetId: 'builtin', customPrompts: { named: 'NAMED' } })).toBe(builtin)
   })
 
-  it('returns concise and thorough presets', () => {
-    expect(resolveBaseSystemPrompt(builtin, { presetId: 'concise' })).toBe(CONCISE_SYSTEM_PROMPT_PRESET)
-    expect(resolveBaseSystemPrompt(builtin, { presetId: 'thorough' })).toBe(THOROUGH_SYSTEM_PROMPT_PRESET)
+  it('resolves the active named custom prompt', () => {
+    const overlay = {
+      presetId: 'review',
+      customPrompts: {
+        review: '  Review carefully.  ',
+        other: 'Other prompt',
+      },
+    }
+    expect(resolveBaseSystemPrompt(builtin, overlay)).toBe('Review carefully.')
   })
 
-  it('uses custom text when provided, otherwise falls back to builtin', () => {
-    expect(resolveBaseSystemPrompt(builtin, { presetId: 'custom', customSystem: '  Hello  ' })).toBe('Hello')
-    expect(resolveBaseSystemPrompt(builtin, { presetId: 'custom' })).toBe(builtin)
-    expect(resolveBaseSystemPrompt(builtin, { presetId: 'custom', customSystem: '   ' })).toBe(builtin)
+  it('rejects a selected custom prompt that does not exist', () => {
+    expect(() => resolveBaseSystemPrompt(builtin, { presetId: 'missing', customPrompts: {} })).toThrow()
+  })
+})
+
+describe('promptOverlaySchema', () => {
+  it('reserves the builtin preset name for custom prompts', () => {
+    expect(() => promptOverlaySchema.parse({
+      presetId: 'builtin',
+      customPrompts: { builtin: 'Override attempt' },
+    })).toThrow()
+  })
+
+  it('keeps custom prompts trimmed and requires non-empty text', () => {
+    expect(promptOverlaySchema.parse({
+      presetId: 'Ops',
+      customPrompts: { Ops: '  Run diagnostics first.  ' },
+    })).toEqual({
+      presetId: 'Ops',
+      customPrompts: { Ops: 'Run diagnostics first.' },
+    })
+    expect(() => promptOverlaySchema.parse({
+      presetId: 'Ops',
+      customPrompts: { Ops: '   ' },
+    })).toThrow()
   })
 })

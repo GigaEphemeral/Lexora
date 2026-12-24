@@ -11,13 +11,25 @@ afterEach(async () => {
 })
 
 describe('PromptOverlayStore', () => {
-  it('defaults to builtin when missing and persists custom overlays', async () => {
+  it('defaults to builtin when missing and persists named custom prompts', async () => {
     const root = await mkdtemp(join(tmpdir(), 'lexora-prompts-'))
     cleanups.push(root)
     const store = new PromptOverlayStore(root)
-    expect(await store.read()).toEqual({ presetId: 'builtin' })
-    const saved = await store.write({ presetId: 'custom', customSystem: 'You are a local assistant.' })
-    expect(saved).toEqual({ presetId: 'custom', customSystem: 'You are a local assistant.' })
+    expect(await store.read()).toEqual({ presetId: 'builtin', customPrompts: {} })
+    const saved = await store.write({
+      presetId: 'Ops',
+      customPrompts: {
+        Ops: 'You are a local assistant.',
+        Review: 'Check evidence before reporting.',
+      },
+    })
+    expect(saved).toEqual({
+      presetId: 'Ops',
+      customPrompts: {
+        Ops: 'You are a local assistant.',
+        Review: 'Check evidence before reporting.',
+      },
+    })
     expect(await new PromptOverlayStore(root).read()).toEqual(saved)
   })
 
@@ -25,8 +37,8 @@ describe('PromptOverlayStore', () => {
     const root = await mkdtemp(join(tmpdir(), 'lexora-prompts-'))
     cleanups.push(root)
     const store = new PromptOverlayStore(root)
-    await store.write({ presetId: 'concise' })
+    await store.write({ presetId: 'Ops', customPrompts: { Ops: 'Prompt' } })
     await writeFile(store.path, '{not-json', 'utf8')
-    expect(await new PromptOverlayStore(root).read()).toEqual({ presetId: 'builtin' })
+    expect(await new PromptOverlayStore(root).read()).toEqual({ presetId: 'builtin', customPrompts: {} })
   })
 })
