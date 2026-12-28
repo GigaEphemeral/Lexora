@@ -375,8 +375,19 @@ export class DesktopRuntimeHost {
     const previousLaunchAtLogin = this.#config?.desktop.launchAtLogin
     const previous = this.#config?.runtime
     this.#config = config
-    if (previous?.cacheWarming !== config.runtime.cacheWarming || previous?.codemode !== config.runtime.codemode || previous?.modelRetryLimit !== config.runtime.modelRetryLimit || previous?.codemodeWorkerLimit !== config.runtime.codemodeWorkerLimit || previous?.codemodeOverflow !== config.runtime.codemodeOverflow)
+    if (
+      previous?.cacheWarming !== config.runtime.cacheWarming
+      || previous?.codemode !== config.runtime.codemode
+      || previous?.modelRetryLimit !== config.runtime.modelRetryLimit
+      || previous?.codemodeWorkerLimit !== config.runtime.codemodeWorkerLimit
+      || previous?.codemodeOverflow !== config.runtime.codemodeOverflow
+      || previous?.compactionEnabled !== config.runtime.compactionEnabled
+      || previous?.compactionReserveTokens !== config.runtime.compactionReserveTokens
+      || previous?.compactionKeepRecentTokens !== config.runtime.compactionKeepRecentTokens
+      || previous?.compactionNotify !== config.runtime.compactionNotify
+    ) {
       this.#service?.notify(runtimePreferencesRpc.changed, config.runtime)
+    }
     if (app.isPackaged && this.#environment.paths.profile === 'stable' && previousLaunchAtLogin !== undefined && previousLaunchAtLogin !== config.desktop.launchAtLogin)
       await this.#environment.setAutostart(config.desktop.launchAtLogin)
   }

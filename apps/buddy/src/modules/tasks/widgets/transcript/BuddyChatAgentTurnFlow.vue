@@ -3,6 +3,7 @@ import type { ChatAgentTurnNode } from '../../model/transcript/chatStreamingMess
 import type { BuddyLocale } from '@/i18n/buddyI18n'
 import { computed } from 'vue'
 import { useBuddyI18n } from '@/i18n/buddyI18n'
+import { useOptionalDesktopUi } from '@/shared/ui/desktopUiContext'
 import { createChatAgentActivityProjector } from '../../model/transcript/chatAgentActivities'
 import BuddyChatActivityGroup from './BuddyChatActivityGroup.vue'
 import BuddyChatCompactionRow from './BuddyChatCompactionRow.vue'
@@ -18,6 +19,8 @@ const props = defineProps<{
 }>()
 
 const { t } = useBuddyI18n(() => props.language)
+const desktopUi = useOptionalDesktopUi()
+const showCompactionNotices = computed(() => desktopUi?.compactionNotify?.value !== false)
 const rowProjector = createChatAgentActivityProjector()
 const openEntries = useChatTranscriptValue('agent-turn:open-entries', new Map<string, boolean>())
 function setEntry(id: string, open: boolean) {
@@ -42,7 +45,7 @@ const rows = computed(() => rowProjector.project(props.nodes))
         @open-entry="setEntry($event, true)"
       />
       <BuddyChatCompactionRow
-        v-else-if="row.kind === 'compaction' && row.status !== 'running'"
+        v-else-if="showCompactionNotices && row.kind === 'compaction' && row.status !== 'running'"
         :language="language"
         :node="row"
       />

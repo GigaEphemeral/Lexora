@@ -36,7 +36,13 @@ export function chatRunProgressLabel(progress: BuddyRunProgress, language: Buddy
   return translateBuddy(language, labels[phase])
 }
 
-export function describeChatCurrentActivity(turn: ChatActivityInput, language: BuddyLocale, now = Date.now(), stopping = false): ChatCurrentActivity | null {
+export function describeChatCurrentActivity(
+  turn: ChatActivityInput,
+  language: BuddyLocale,
+  now = Date.now(),
+  stopping = false,
+  options: { showCompaction?: boolean } = {},
+): ChatCurrentActivity | null {
   if (turn.status !== 'queued' && turn.status !== 'running')
     return null
   const t = (key: BuddyI18nKey, params?: Record<string, string | number>) => translateBuddy(language, key, params)
@@ -56,7 +62,7 @@ export function describeChatCurrentActivity(turn: ChatActivityInput, language: B
       retry,
     }
   }
-  if (turn.nodes.some(node => node.kind === 'compaction' && node.status === 'running'))
+  if (options.showCompaction !== false && turn.nodes.some(node => node.kind === 'compaction' && node.status === 'running'))
     return { label: t('desktop.chat.compactionStarted'), active: true }
   if (turn.nodes.some(node => node.kind === 'tool' && node.status === 'running' && !getChatToolWaitPhase(node)))
     return { label: t('desktop.chat.progressToolExecuting'), active: true }
