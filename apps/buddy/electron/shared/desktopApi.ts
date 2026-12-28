@@ -252,6 +252,8 @@ export interface DesktopChatPreferences {
   readingWidth: DesktopChatReadingWidth
   pasteTextAsAttachment: boolean
   chineseInputTriggers: boolean
+  /** When true, ←/→ beside a resource chip reopens its full path for editing. */
+  composerReferenceReedit: boolean
   deepSearch: boolean
   /** When true, dragging a chat command into the right terminal asks for confirmation (R-24). Default off. */
   terminalDragRequiresApproval: boolean
@@ -271,6 +273,7 @@ export const DEFAULT_DESKTOP_CHAT_PREFERENCES: Readonly<DesktopChatPreferences> 
   readingWidth: 'standard',
   pasteTextAsAttachment: true,
   chineseInputTriggers: false,
+  composerReferenceReedit: false,
   deepSearch: false,
   terminalDragRequiresApproval: false,
   permissionMode: BUDDY_DEFAULT_PERMISSION_MODE,

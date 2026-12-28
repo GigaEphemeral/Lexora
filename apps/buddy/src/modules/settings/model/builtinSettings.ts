@@ -36,6 +36,7 @@ export const builtinSettings = {
     { id: 'settings.general.exitBehavior', group: 'settings.general.general', order: 1, kind: 'general', field: 'exitBehavior' },
     { id: 'settings.general.pasteTextAsAttachment', group: 'settings.general.composer', order: 0, kind: 'general', field: 'pasteTextAsAttachment' },
     { id: 'settings.general.chineseInputTriggers', group: 'settings.general.composer', order: 10, kind: 'general', field: 'chineseInputTriggers' },
+    { id: 'settings.general.composerReferenceReedit', group: 'settings.general.composer', order: 20, kind: 'general', field: 'composerReferenceReedit' },
     { id: 'settings.general.terminalDragRequiresApproval', group: 'settings.general.terminal', order: 0, kind: 'general', field: 'terminalDragRequiresApproval' },
     ...(['language', 'contextPanelMode', 'contextPanelGlobal', 'contextPanelAutoCollapse'] as GeneralSettingField[]).map((field, order) => ({
       id: `settings.general.${field}`,
