@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type { TaskAttentionMessageType } from '@buddy-electron/shared/desktopApi'
 import type { LocalSpace } from '@buddy-shared/spaces/spaceApi'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { createApp, h, nextTick } from 'vue'
@@ -45,7 +46,7 @@ function space(): LocalSpace {
   }
 }
 
-async function mountRow() {
+async function mountRow(options: { attentionKinds?: readonly TaskAttentionMessageType[] } = {}) {
   const menus: string[] = []
   const root = document.createElement('div')
   document.body.append(root)
@@ -55,13 +56,14 @@ async function mountRow() {
       language: 'zh-CN',
       pinMode: 'pin',
       space: space(),
+      ...options,
       onMenu: (action: string) => menus.push(action),
     }),
   })
   app.mount(root)
   cleanups.push(() => app.unmount())
   await nextTick()
-  return { root, menus }
+  return { root, menus, row: root.querySelector<HTMLElement>('.desktop-task-space-row')! }
 }
 
 it('places a new-task control at the end of the space-row actions and emits new-task', async () => {
@@ -75,4 +77,54 @@ it('places a new-task control at the end of the space-row actions and emits new-
   actionButtons.at(-1)!.click()
   await nextTick()
   expect(menus).toEqual(['new-task'])
+})
+
+it('pulses a folded space row with its merged colours and cycles them each breath', async () => {
+  vi.useFakeTimers()
+  try {
+    const { row } = await mountRow({ attentionKinds: ['approval', 'unread_completed'] })
+    expect(row.classList.contains('is-attention')).toBe(true)
+    expect(row.dataset.attentionKinds).toBe('approval unread_completed')
+    expect(row.querySelector('.desktop-task-space-row__attention')).not.toBeNull()
+    expect(row.style.getPropertyValue('--task-attention-color')).toBe('var(--buddy-status-warning-text)')
+    vi.advanceTimersByTime(1600)
+    await nextTick()
+    expect(row.style.getPropertyValue('--task-attention-color')).toBe('var(--buddy-status-success-text)')
+    vi.advanceTimersByTime(1600)
+    await nextTick()
+    expect(row.style.getPropertyValue('--task-attention-color')).toBe('var(--buddy-status-warning-text)')
+  }
+  finally {
+    vi.useRealTimers()
+  }
+})
+
+it('keeps a single steady colour when reduced motion is requested', async () => {
+  vi.stubGlobal('matchMedia', (media: string) => ({
+    matches: media === '(prefers-reduced-motion: reduce)',
+    media,
+    onchange: null,
+    addListener() {},
+    removeListener() {},
+    addEventListener() {},
+    removeEventListener() {},
+    dispatchEvent: () => true,
+  }))
+  vi.useFakeTimers()
+  try {
+    const { row } = await mountRow({ attentionKinds: ['approval', 'unread_completed'] })
+    vi.advanceTimersByTime(3200)
+    await nextTick()
+    expect(row.style.getPropertyValue('--task-attention-color')).toBe('var(--buddy-status-warning-text)')
+  }
+  finally {
+    vi.useRealTimers()
+  }
+})
+
+it('leaves a space row without folded notifications unmarked', async () => {
+  const { row } = await mountRow()
+  expect(row.classList.contains('is-attention')).toBe(false)
+  expect(row.getAttribute('data-attention-kinds')).toBeNull()
+  expect(row.querySelector('.desktop-task-space-row__attention')).toBeNull()
 })

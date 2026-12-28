@@ -7,6 +7,7 @@ import type { LocalSpace } from '@buddy-shared/spaces/spaceApi'
 import type { TaskIndex, TaskMarks } from '../../contracts'
 import type { BuddyLocale } from '@/i18n/buddyI18n'
 import type { TaskSpaceInput } from '@/modules/tasks/state/task-index/typing'
+import { DEFAULT_TASK_ATTENTION_PREFERENCES } from '@buddy-electron/shared/desktopApi'
 import { parseLocalChatPublicError } from '@buddy-shared/runtime/localChatError'
 import { Add20Regular, Tag20Regular } from '@vicons/fluent'
 import { NAlert, NButton, NInput, NModal, NTooltip, useMessage } from 'naive-ui'
@@ -18,6 +19,7 @@ import DesktopTaskSearchDialog from '@/modules/tasks/widgets/task-index/DesktopT
 import { useTaskIndexController } from '@/modules/tasks/widgets/task-index/useTaskIndexController'
 import { registerTaskHistoryCrossWindowSort } from '@/platform/desktop/taskHistorySortBridge'
 import { rendererDiagnosticKey } from '@/platform/runtime/RendererDiagnostics'
+import { useOptionalDesktopUi } from '@/shared/ui/desktopUiContext'
 import DesktopIcon from '@/shared/ui/icon/DesktopIcon.vue'
 import DesktopWorkspaceSidebarIdentity from '@/shared/ui/workspace-sidebar/DesktopWorkspaceSidebarIdentity.vue'
 import DesktopTaskArchiveAction from './DesktopTaskArchiveAction.vue'
@@ -54,6 +56,8 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useBuddyI18n(() => props.language)
+const desktopUi = useOptionalDesktopUi()
+const taskAttention = computed(() => desktopUi?.chat.value.taskAttention ?? DEFAULT_TASK_ATTENTION_PREFERENCES)
 const marksOpen = shallowRef(false)
 const searchOpen = shallowRef(false)
 const archiveTarget = shallowRef<LocalConversationSummary | null>(null)
@@ -96,6 +100,7 @@ const controller = useTaskIndexController({
   sidebar: () => props.sidebar,
   spaces: toRef(props, 'spaces'),
   tasks: toRef(props, 'tasks'),
+  taskAttention: () => taskAttention.value,
 })
 
 const sections = computed<DesktopTaskSidebarSection[]>(() => controller.pinnedItems.value.length
