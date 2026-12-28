@@ -8,7 +8,7 @@ import { builtinSettingsModuleIds, publicSettingsGroups, relocatedSettingsModule
 
 export type SettingsText = string | ((language: BuddyLocale) => string)
 export type SettingsSection = 'plugins' | 'personal' | 'ai' | 'integrations' | 'system'
-export type GeneralSettingField = 'exitBehavior' | 'language' | 'contextPanelMode' | 'contextPanelGlobal' | 'contextPanelAutoCollapse' | 'pasteTextAsAttachment' | 'chineseInputTriggers' | 'composerReferenceReedit' | 'terminalDragRequiresApproval'
+export type GeneralSettingField = 'exitBehavior' | 'language' | 'contextPanelMode' | 'contextPanelGlobal' | 'contextPanelAutoCollapse' | 'pasteTextAsAttachment' | 'chineseInputTriggers' | 'composerReferenceReedit' | 'terminalDragRequiresApproval' | 'taskAutoSortByActivity'
 
 export interface SettingsModule {
   id: string
