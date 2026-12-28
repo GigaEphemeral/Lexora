@@ -197,6 +197,10 @@ const lexoraConfigFileSchema = z.object({
     codemode_worker_limit: runtimePreferencesSchema.shape.codemodeWorkerLimit.default(DEFAULT_RUNTIME_PREFERENCES.codemodeWorkerLimit),
     codemode_overflow: runtimePreferencesSchema.shape.codemodeOverflow.default(DEFAULT_RUNTIME_PREFERENCES.codemodeOverflow),
     model_retry_limit: runtimePreferencesSchema.shape.modelRetryLimit.default(DEFAULT_RUNTIME_PREFERENCES.modelRetryLimit),
+    compaction_enabled: runtimePreferencesSchema.shape.compactionEnabled.default(DEFAULT_RUNTIME_PREFERENCES.compactionEnabled),
+    compaction_reserve_tokens: runtimePreferencesSchema.shape.compactionReserveTokens.default(DEFAULT_RUNTIME_PREFERENCES.compactionReserveTokens),
+    compaction_keep_recent_tokens: runtimePreferencesSchema.shape.compactionKeepRecentTokens.default(DEFAULT_RUNTIME_PREFERENCES.compactionKeepRecentTokens),
+    compaction_notify: runtimePreferencesSchema.shape.compactionNotify.default(DEFAULT_RUNTIME_PREFERENCES.compactionNotify),
   }).passthrough().prefault({}),
   browser: z.object({
     link_opening: browserPreferencesSchema.shape.linkOpening.default(DEFAULT_BROWSER_PREFERENCES.linkOpening),
@@ -445,7 +449,17 @@ function decodeConfig(value: unknown): LexoraConfig {
   }
 
   return {
-    runtime: { cacheWarming: config.runtime.cache_warming, codemode: config.runtime.codemode, modelRetryLimit: config.runtime.model_retry_limit, codemodeWorkerLimit: config.runtime.codemode_worker_limit, codemodeOverflow: config.runtime.codemode_overflow },
+    runtime: {
+      cacheWarming: config.runtime.cache_warming,
+      codemode: config.runtime.codemode,
+      modelRetryLimit: config.runtime.model_retry_limit,
+      codemodeWorkerLimit: config.runtime.codemode_worker_limit,
+      codemodeOverflow: config.runtime.codemode_overflow,
+      compactionEnabled: config.runtime.compaction_enabled,
+      compactionReserveTokens: config.runtime.compaction_reserve_tokens,
+      compactionKeepRecentTokens: config.runtime.compaction_keep_recent_tokens,
+      compactionNotify: config.runtime.compaction_notify,
+    },
     browser: {
       linkOpening: config.browser.link_opening,
       screenshotDestination: config.browser.screenshot_destination,
@@ -530,7 +544,17 @@ function decodeConfig(value: unknown): LexoraConfig {
 
 function encodeConfig(config: LexoraConfig) {
   return {
-    runtime: { cache_warming: config.runtime.cacheWarming, codemode: config.runtime.codemode, model_retry_limit: config.runtime.modelRetryLimit, codemode_worker_limit: config.runtime.codemodeWorkerLimit, codemode_overflow: config.runtime.codemodeOverflow },
+    runtime: {
+      cache_warming: config.runtime.cacheWarming,
+      codemode: config.runtime.codemode,
+      model_retry_limit: config.runtime.modelRetryLimit,
+      codemode_worker_limit: config.runtime.codemodeWorkerLimit,
+      codemode_overflow: config.runtime.codemodeOverflow,
+      compaction_enabled: config.runtime.compactionEnabled,
+      compaction_reserve_tokens: config.runtime.compactionReserveTokens,
+      compaction_keep_recent_tokens: config.runtime.compactionKeepRecentTokens,
+      compaction_notify: config.runtime.compactionNotify,
+    },
     browser: {
       link_opening: config.browser.linkOpening,
       screenshot_destination: config.browser.screenshotDestination,

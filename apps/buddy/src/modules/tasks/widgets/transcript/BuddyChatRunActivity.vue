@@ -8,6 +8,7 @@ import { useIntervalFn } from '@vueuse/core'
 import { computed, shallowRef } from 'vue'
 import { useBuddyI18n } from '@/i18n/buddyI18n'
 import DesktopIcon from '@/shared/ui/icon/DesktopIcon.vue'
+import { useOptionalDesktopUi } from '@/shared/ui/desktopUiContext'
 import { describeChatCurrentActivity } from '../../model/transcript/chatCurrentActivity'
 import { formatChatRunDuration } from '../../model/transcript/chatRunDuration'
 import BuddyChatActivityStatus from './BuddyChatActivityStatus.vue'
@@ -21,8 +22,15 @@ const props = defineProps<{
   execution?: LocalExecution
 }>()
 const { t } = useBuddyI18n(() => props.language)
+const desktopUi = useOptionalDesktopUi()
 const now = shallowRef(Date.now())
-const activity = computed(() => describeChatCurrentActivity(props.turn, props.language, now.value, props.stopping))
+const activity = computed(() => describeChatCurrentActivity(
+  props.turn,
+  props.language,
+  now.value,
+  props.stopping,
+  { showCompaction: desktopUi?.compactionNotify?.value !== false },
+))
 useIntervalFn(() => {
   now.value = Date.now()
 }, 1_000, { immediateCallback: true })

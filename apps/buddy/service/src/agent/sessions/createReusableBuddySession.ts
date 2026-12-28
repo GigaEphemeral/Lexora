@@ -143,14 +143,21 @@ export function createReusableBuddySession(
   function applySessionSettings(mode: RuntimePreferences['cacheWarming']) {
     if (session.settingsManager.getCacheWarmingMode() !== mode)
       session.setCacheWarmingMode(mode)
-    if (turnRetryLimit !== undefined) {
-      session.settingsManager.applyOverrides({
-        retry: {
-          enabled: turnRetryLimit !== 0,
-          maxRetries: turnRetryLimit === 'unlimited' ? Number.POSITIVE_INFINITY : Math.max(0, turnRetryLimit - retryOffset),
-        },
-      })
-    }
+    session.settingsManager.applyOverrides({
+      compaction: {
+        enabled: preferences.compactionEnabled,
+        reserveTokens: preferences.compactionReserveTokens,
+        keepRecentTokens: preferences.compactionKeepRecentTokens,
+      },
+      ...(turnRetryLimit !== undefined
+        ? {
+            retry: {
+              enabled: turnRetryLimit !== 0,
+              maxRetries: turnRetryLimit === 'unlimited' ? Number.POSITIVE_INFINITY : Math.max(0, turnRetryLimit - retryOffset),
+            },
+          }
+        : {}),
+    })
   }
   const stopRetryTracking = session.subscribe((event) => {
     if (event.type !== 'turn_end' || event.message.role !== 'assistant' || event.message.stopReason === 'error' || event.message.stopReason === 'aborted')

@@ -9,6 +9,8 @@ export interface DesktopUiContext {
   chat: Readonly<Ref<Readonly<DesktopChatPreferences>>>
   appSidebarCollapsed: Readonly<Ref<boolean>>
   userName: Readonly<Ref<string>>
+  /** When false, hide in-chat compaction notices (R-02). */
+  compactionNotify?: Readonly<Ref<boolean>>
 }
 
 const [useProvideDesktopUi, injectDesktopUi] = createInjectionState(

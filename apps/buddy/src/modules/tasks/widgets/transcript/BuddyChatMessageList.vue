@@ -19,6 +19,7 @@ import { NButton, NSpin } from 'naive-ui'
 import { computed, inject, onBeforeUnmount, provide, shallowRef, useTemplateRef, watch } from 'vue'
 import { useBuddyI18n } from '@/i18n/buddyI18n'
 import { useWorkbenchAnchor } from '@/shared/ui/contributions/workbenchUiContext'
+import { useOptionalDesktopUi } from '@/shared/ui/desktopUiContext'
 import { useDelayedLoading } from '@/shared/ui/loading/useDelayedLoading'
 import BuddyImagePreview from '@/shared/ui/media/BuddyImagePreview.vue'
 import { useDocumentImagePreview } from '@/shared/ui/media/useDocumentImagePreview'
@@ -88,6 +89,8 @@ const emit = defineEmits<{
 defineSlots<{ tail?: () => unknown }>()
 
 const { t } = useBuddyI18n(() => props.language)
+const desktopUi = useOptionalDesktopUi()
+const showCompactionNotices = computed(() => desktopUi?.compactionNotify?.value !== false)
 const { preview, prepareImage, openImage } = useDocumentImagePreview(() => props.language)
 const artifactActions = useArtifactActions()
 const referenceImage = computed(() => preview.value
@@ -459,7 +462,7 @@ onBeforeUnmount(clearOutlineHighlight)
         />
 
         <BuddyChatCompactionRow
-          v-else-if="item.kind === 'compaction'"
+          v-else-if="showCompactionNotices && item.kind === 'compaction'"
           :data-chat-row-key="item.key"
           class="buddy-chat-transcript-row"
           :node="item.compaction"

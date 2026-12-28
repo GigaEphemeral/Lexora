@@ -5,7 +5,7 @@ import type { RuntimePreferences } from '@buddy-shared/runtime/runtimePreference
 import type { ApplicationSettingsProps } from '../app/typing'
 import { BUDDY_PERMISSION_MODES } from '@buddy-shared/permissions/permissionMode'
 import { DEFAULT_MODEL_RETRY_LIMIT } from '@buddy-shared/runtime/runtimePreferences'
-import { NInputNumber, NSelect, useMessage } from 'naive-ui'
+import { NInputNumber, NSelect, NSwitch, useMessage } from 'naive-ui'
 import { computed, shallowRef } from 'vue'
 import { useBuddyI18n } from '@/i18n/buddyI18n'
 import { DesktopFullAccessConfirmationDialog } from '@/modules/prompt-input/ui'
@@ -16,7 +16,15 @@ import DesktopSettingRow from '../shared/DesktopSettingRow.vue'
 import DesktopSettingsGroup from '../shared/DesktopSettingsGroup.vue'
 import DesktopCodemodeSettings from './DesktopCodemodeSettings.vue'
 
-type RuntimeSettingField = 'cacheWarming' | 'defaultPermissionMode' | 'modelRetryLimit' | 'followUpBehavior'
+type RuntimeSettingField =
+  | 'cacheWarming'
+  | 'defaultPermissionMode'
+  | 'modelRetryLimit'
+  | 'followUpBehavior'
+  | 'compactionEnabled'
+  | 'compactionReserveTokens'
+  | 'compactionKeepRecentTokens'
+  | 'compactionNotify'
 type RetryMode = 0 | 'limited' | 'unlimited'
 
 const props = defineProps<ApplicationSettingsProps>()
@@ -105,6 +113,26 @@ function updateCacheWarming(cacheWarming: RuntimePreferences['cacheWarming']) {
   void save('cacheWarming', { runtime: { cacheWarming } })
 }
 
+function updateCompactionEnabled(compactionEnabled: boolean) {
+  void save('compactionEnabled', { runtime: { compactionEnabled } })
+}
+
+function updateCompactionReserveTokens(value: number | null) {
+  if (value === null || value === props.config?.runtime.compactionReserveTokens)
+    return
+  void save('compactionReserveTokens', { runtime: { compactionReserveTokens: value } })
+}
+
+function updateCompactionKeepRecentTokens(value: number | null) {
+  if (value === null || value === props.config?.runtime.compactionKeepRecentTokens)
+    return
+  void save('compactionKeepRecentTokens', { runtime: { compactionKeepRecentTokens: value } })
+}
+
+function updateCompactionNotify(compactionNotify: boolean) {
+  void save('compactionNotify', { runtime: { compactionNotify } })
+}
+
 function updateFollowUpBehavior(followUpBehavior: DesktopChatPreferences['followUpBehavior']) {
   void save('followUpBehavior', { desktop: { chat: { followUpBehavior } } })
 }
@@ -157,6 +185,26 @@ function updateFollowUpBehavior(followUpBehavior: DesktopChatPreferences['follow
       <DesktopSettingsGroup>
         <DesktopSettingRow v-slot="{ controlAttrs }" :label="t('desktop.settings.runtime.cacheWarming')" :description="t('desktop.settings.runtime.cacheWarmingDescription')" data-testid="cache-warming-setting">
           <NSelect v-bind="controlAttrs" :value="config.runtime.cacheWarming" :options="cacheWarmingModes" :loading="pendingFields.has('cacheWarming')" :disabled="pendingFields.has('cacheWarming')" @update:value="updateCacheWarming" />
+        </DesktopSettingRow>
+        <DesktopSettingRow v-slot="{ controlAttrs }" :label="t('desktop.settings.runtime.compactionEnabled')" :description="t('desktop.settings.runtime.compactionEnabledDescription')" toggle data-testid="compaction-enabled-setting">
+          <NSwitch v-bind="controlAttrs" :round="false" :value="config.runtime.compactionEnabled" :disabled="pendingFields.has('compactionEnabled')" :aria-disabled="pendingFields.has('compactionEnabled')" @update:value="updateCompactionEnabled" />
+        </DesktopSettingRow>
+        <DesktopSettingRow v-if="config.runtime.compactionEnabled" v-slot="{ controlAttrs }" :label="t('desktop.settings.runtime.compactionReserveTokens')" :description="t('desktop.settings.runtime.compactionReserveTokensDescription')" toggle data-testid="compaction-reserve-tokens-setting">
+          <NInputNumber v-bind="controlAttrs" class="w-40" :value="config.runtime.compactionReserveTokens" :min="1024" :max="1_000_000" :precision="0" :update-value-on-input="false" :disabled="pendingFields.has('compactionReserveTokens')" @update:value="updateCompactionReserveTokens">
+            <template #suffix>
+              tokens
+            </template>
+          </NInputNumber>
+        </DesktopSettingRow>
+        <DesktopSettingRow v-if="config.runtime.compactionEnabled" v-slot="{ controlAttrs }" :label="t('desktop.settings.runtime.compactionKeepRecentTokens')" :description="t('desktop.settings.runtime.compactionKeepRecentTokensDescription')" toggle data-testid="compaction-keep-recent-tokens-setting">
+          <NInputNumber v-bind="controlAttrs" class="w-40" :value="config.runtime.compactionKeepRecentTokens" :min="1024" :max="1_000_000" :precision="0" :update-value-on-input="false" :disabled="pendingFields.has('compactionKeepRecentTokens')" @update:value="updateCompactionKeepRecentTokens">
+            <template #suffix>
+              tokens
+            </template>
+          </NInputNumber>
+        </DesktopSettingRow>
+        <DesktopSettingRow v-slot="{ controlAttrs }" :label="t('desktop.settings.runtime.compactionNotify')" :description="t('desktop.settings.runtime.compactionNotifyDescription')" toggle data-testid="compaction-notify-setting">
+          <NSwitch v-bind="controlAttrs" :round="false" :value="config.runtime.compactionNotify" :disabled="pendingFields.has('compactionNotify')" :aria-disabled="pendingFields.has('compactionNotify')" @update:value="updateCompactionNotify" />
         </DesktopSettingRow>
       </DesktopSettingsGroup>
     </section>

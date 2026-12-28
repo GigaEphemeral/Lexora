@@ -535,6 +535,7 @@ const desktopUi = useProvideDesktopUi({
   language: stores.applicationSettings.language,
   appSidebarCollapsed: shell.appSidebarCollapsed,
   userName: computed(() => userProfile.value.userName),
+  compactionNotify: computed(() => stores.applicationSettings.config.value?.runtime.compactionNotify ?? true),
 })
 onScopeDispose(registerTaskProjectionRenderer(desktopUi, buddyDirectory.profiles, desktopTheme.overrides))
 useProvideTaskEnvironment({
