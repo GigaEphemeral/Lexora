@@ -71,7 +71,7 @@ export default {
   'desktop.prompts.userOverlay': '用户覆盖层',
   'desktop.prompts.copy': '复制原文',
   'desktop.prompts.presetLabel': '当前提示词',
-  'desktop.prompts.preset.builtin': '内置默认',
+  'desktop.prompts.preset.builtin': '默认提示词（不可修改）',
   'desktop.prompts.presetHint.builtin': '内置默认提示词只读，不能修改。',
   'desktop.prompts.addCustom': '新增自定义提示词',
   'desktop.prompts.customNameLabel': '提示词名称',

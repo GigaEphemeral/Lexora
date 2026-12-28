@@ -73,7 +73,7 @@ export default {
   'desktop.prompts.userOverlay': 'User overlay',
   'desktop.prompts.copy': 'Copy original',
   'desktop.prompts.presetLabel': 'Active prompt',
-  'desktop.prompts.preset.builtin': 'Built-in default',
+  'desktop.prompts.preset.builtin': 'Default prompt (read-only)',
   'desktop.prompts.presetHint.builtin': 'The built-in default prompt is read-only.',
   'desktop.prompts.addCustom': 'Add custom prompt',
   'desktop.prompts.customNameLabel': 'Prompt name',
